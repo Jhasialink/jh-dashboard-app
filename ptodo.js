@@ -1,4 +1,4 @@
-// 개인 To Do — 폰(index.html '개인' 탭)과 맥(/personal 작은 창)이 같이 쓰는 목록. 업무 To Do List·비서와 섞이지 않는다(2026-11-09).
+// To Do 목록 부품 — 업무 To Do(wtodo)·개인 To Do(ptodo)를 폰(index.html)과 맥(/, /w 작은 창)이 같이 쓴다(2026-11-30 업무도 이걸로).
 // 항목: {id, text, done:'YYYY-MM-DD'|null, due:''|'YYYY-MM-DD', pin, u:마지막 수정(ms), del:지움 표시(다른 기기에도 지운 게 전해지게, 30일 뒤 정리)}
 // 두 기기에서 동시에 고쳐도 id로 합친다(번호 X): 같은 항목이면 나중에 고친 것, 순서는 더 최근에 고친 쪽 기준.
 (function () {
@@ -7,6 +7,15 @@
   const nid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const MAX = 200;
+  // 화면에 이모지 대신 선 아이콘(2026-11-10 실장님 「이모지 쓰지 말 것」)
+  const sv = d => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const IC = {
+    edit: sv('<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M14 6l4 4"/>'),
+    cal: sv('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'),
+    pin: sv('<path d="M9 4h6l-1 5 3 3H7l3-3-1-5z"/><path d="M12 12v8"/>'),
+    del: sv('<path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/>'),
+    x: sv('<path d="M6 6l12 12M18 6L6 18"/>'),
+  };
 
   function merge(a, b) {
     a = Array.isArray(a) ? a : []; b = Array.isArray(b) ? b : [];
@@ -30,7 +39,7 @@
 .pt{--pt-gold:var(--gold,#4255d6);--pt-red:var(--red,#b03a4d);--pt-mute:var(--mute,#66666f);--pt-line:var(--line,#e6e3dc);--pt-card:var(--card,#fff);--pt-ink:var(--ink,#1d1d24);--pt-soft:var(--soft,#f6f5f1)}
 .pt h2{margin:0 0 10px;font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .pt h2 .pt-n{font-size:12px;color:var(--pt-gold);background:color-mix(in srgb,var(--pt-gold) 12%,transparent);border-radius:20px;padding:1px 8px}
-.pt h2 .pt-sp{flex:1}
+.pt h2 .pt-sp{flex:1}.pt h2 .pt-n:empty{display:none}
 .pt button{font:inherit;cursor:pointer}
 .pt .pt-tb{border:1px solid var(--pt-line);background:var(--pt-card);color:var(--pt-ink);border-radius:20px;padding:6px 12px;font-size:13px;min-height:36px}
 .pt .pt-tb.on{border-color:var(--pt-gold);color:var(--pt-gold)}
@@ -50,8 +59,11 @@
 .pt .pt-editing .pt-acts,.pt .pt-editing .pt-d,.pt .pt-editing .pt-h{display:none}
 .pt .pt-d{font-size:12px;color:var(--pt-mute);white-space:nowrap;padding:2px 8px;border-radius:20px;background:var(--pt-soft)}
 .pt .pt-d.r{color:var(--pt-red);background:color-mix(in srgb,var(--pt-red) 10%,transparent)}.pt .pt-d.a{color:var(--pt-gold)}
-.pt .pt-acts{display:flex;gap:2px;opacity:.35;transition:opacity .15s}.pt .pt-row:hover .pt-acts,.pt .pt-acts:focus-within{opacity:1}
-.pt .pt-acts button,.pt .pt-h{border:0;background:none;color:var(--pt-mute);width:36px;height:36px;border-radius:8px;font-size:15px}
+.pt .pt-acts{display:flex;gap:2px;position:absolute;right:0;top:50%;transform:translateY(-50%);background:var(--pt-card);box-shadow:-14px 0 12px var(--pt-card);border-radius:8px;opacity:0;pointer-events:none;transition:opacity .12s}
+.pt .pt-row:hover .pt-acts,.pt .pt-acts:focus-within{opacity:1;pointer-events:auto}
+.pt .pt-acts button,.pt .pt-h{border:0;background:none;color:var(--pt-mute);width:36px;height:36px;border-radius:8px;font-size:15px;display:inline-grid;place-items:center;padding:0}
+.pt .pt-pi{display:inline-block;vertical-align:-3px;color:var(--pt-gold);margin-right:4px}.pt .pt-pi svg{width:15px;height:15px}
+.pt .pt-bar .pt-tb{display:inline-flex;align-items:center;gap:4px}.pt .pt-bar svg{width:15px;height:15px}
 .pt .pt-acts button:hover{background:var(--pt-soft);color:var(--pt-ink)}
 .pt .pt-h{cursor:grab;touch-action:none;width:28px}
 .pt .pt-done .pt-t{color:var(--pt-mute);text-decoration:line-through}
@@ -69,21 +81,22 @@
 @media (prefers-reduced-motion:reduce){.pt .pt-row{transition:none}.pt .pt-row.pt-in{animation:none}}
 .pt :focus-visible{outline:2px solid var(--pt-gold);outline-offset:2px}`;
 
-  // root에 목록을 그린다. io: {get():목록, set(목록), toast(글, 되돌리기fn)?}
+  // root에 목록을 그린다. io: {get():목록, set(목록), toast(글, 되돌리기fn)?, title, noun, draftKey, head(머리 오른쪽 HTML)}
   function mount(root, io) {
+    const title = io.title || '개인 To Do', noun = io.noun || '개인 할 일', DK = io.draftKey || 'pt_draft';
     if (!document.getElementById('pt-css')) { const s = document.createElement('style'); s.id = 'pt-css'; s.textContent = STYLE; document.head.append(s); }
     root.classList.add('pt');
-    root.innerHTML = `<h2>개인 To Do <span class="pt-n"></span><span class="pt-sp"></span><button type="button" class="pt-tb pt-selbtn">☑ 여러 개</button></h2>
-<form><input class="pt-in" maxlength="${MAX}" placeholder="개인 할 일 적기" autocomplete="off" enterkeyhint="done"><button class="pt-add" disabled>추가</button></form>
+    root.innerHTML = `<h2>${title} <span class="pt-n"></span><span class="pt-sp"></span><button type="button" class="pt-tb pt-selbtn">여러 개 고르기</button>${io.head || ''}</h2>
+<form><input class="pt-in" maxlength="${MAX}" placeholder="${noun} 적기" autocomplete="off" enterkeyhint="done"><button class="pt-add" disabled>추가</button></form>
 <div class="pt-hint"><span class="pt-tch">엔터로 추가 · 여러 줄 붙여넣으면 줄마다 하나씩 · 꾹 눌러 끌면 순서 · 옆으로 밀면 고치기·고정·삭제</span><span class="pt-ptr">엔터로 추가 · 여러 줄 붙여넣으면 줄마다 하나씩 · ⠿를 끌면 순서 · 글을 누르면 고치기</span></div>
 <input class="pt-q" type="search" placeholder="찾기" hidden>
 <ul class="pt-open"></ul><button type="button" class="pt-fold" hidden></button><ul class="pt-dl" hidden></ul>
-<div class="pt-bar"><b></b><button type="button" class="pt-tb" data-b="done">완료</button><button type="button" class="pt-tb" data-b="pin">📌 고정</button><button type="button" class="pt-tb" data-b="del">🗑 삭제</button><button type="button" class="pt-tb" data-b="x">취소</button></div>
+<div class="pt-bar"><b></b><button type="button" class="pt-tb" data-b="done">완료</button><button type="button" class="pt-tb" data-b="pin">${IC.pin}고정</button><button type="button" class="pt-tb" data-b="del">${IC.del}삭제</button><button type="button" class="pt-tb" data-b="x">취소</button></div>
 <input type="date" class="pt-date" style="position:fixed;opacity:0;pointer-events:none;width:1px;height:1px;left:0;top:0" tabindex="-1"><div class="pt-toast"></div>`;
     const $ = s => root.querySelector(s), inp = $('.pt-in'), add = $('.pt-add'), hint = $('.pt-hint'), q = $('.pt-q');
     const HINT0 = hint.innerHTML;
     let editing = null, sel = new Set(), showDone = false, dragging = false;
-    try { inp.value = localStorage.getItem('pt_draft') || ''; } catch {}
+    try { inp.value = localStorage.getItem(DK) || ''; } catch {}
     add.disabled = !inp.value.trim();
 
     const toast = io.toast || ((m, fn) => {
@@ -105,13 +118,13 @@
       const items = texts.map((text, k) => ({ id: nid(), text, done: null, due: '', pin: false, u: now + k }));
       const at = l.findIndex(x => !x.del && !x.pin && !x.done);  // 고정한 것 바로 아래(맨 위)
       l.splice(at < 0 ? l.length : at, 0, ...items);
-      commit(l); inp.value = ''; add.disabled = true; try { localStorage.removeItem('pt_draft'); } catch {}
+      commit(l); inp.value = ''; add.disabled = true; try { localStorage.removeItem(DK); } catch {}
       toast(items.length > 1 ? `${items.length}개를 넣었어요` : '넣었어요' + (bad ? ` (${MAX}자 넘는 부분은 잘랐어요)` : ''));
       root.querySelectorAll('.pt-open .pt-row').forEach(r => items.some(i => i.id === r.dataset.id) && r.classList.add('pt-in'));
     }
     root.querySelector('form').onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); if (!v) { hint.textContent = '할 일을 적어 주세요'; hint.classList.add('err'); return; } addTexts([v]); };
     inp.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.isComposing || e.keyCode === 229)) e.preventDefault(); });  // 한글 조합 중 엔터는 두 번 들어가지 않게
-    inp.addEventListener('input', () => { add.disabled = !inp.value.trim(); hint.classList.remove('err'); if (inp.value.length >= MAX) hint.textContent = `${MAX}자까지 쓸 수 있어요`; else if (hint.innerHTML !== HINT0) hint.innerHTML = HINT0; try { localStorage.setItem('pt_draft', inp.value); } catch {} });
+    inp.addEventListener('input', () => { add.disabled = !inp.value.trim(); hint.classList.remove('err'); if (inp.value.length >= MAX) hint.textContent = `${MAX}자까지 쓸 수 있어요`; else if (hint.innerHTML !== HINT0) hint.innerHTML = HINT0; try { localStorage.setItem(DK, inp.value); } catch {} });
     inp.addEventListener('paste', e => { const t = e.clipboardData?.getData('text/plain') || ''; const lines = t.split(/\r?\n/).map(s => s.replace(/^\s*([-*•·▪︎◦]|\d+[.)]|\[[ xX]?\])\s*/, '').trim()).filter(Boolean); if (lines.length > 1) { e.preventDefault(); addTexts(lines); } });
     q.oninput = () => render();
 
@@ -125,8 +138,8 @@
       return `<li class="pt-row${x.done ? ' pt-done' : ''}" data-id="${esc(x.id)}">${x.done ? '' : '<span class="pt-h" title="끌어서 순서 바꾸기">⠿</span>'}
 <label class="pt-sel"><input type="checkbox" ${sel.has(x.id) ? 'checked' : ''} aria-label="고르기"></label>
 <label class="pt-ck"><input type="checkbox" ${x.done ? 'checked' : ''} aria-label="${x.done ? '완료 풀기' : '완료'}"></label>
-<div class="pt-t">${x.pin ? '📌 ' : ''}${esc(x.text)}</div>${dueTag(x)}
-<span class="pt-acts"><button type="button" data-a="edit" title="고치기">✎</button><button type="button" data-a="due" title="마감">📅</button>${x.done ? '' : `<button type="button" data-a="pin" title="${x.pin ? '고정 풀기' : '맨 위에 고정'}">📌</button>`}<button type="button" data-a="del" title="삭제(되돌리기 가능)">×</button></span></li>`;
+<div class="pt-t">${x.pin ? `<span class="pt-pi" title="고정">${IC.pin}</span>` : ''}${esc(x.text)}</div>${dueTag(x)}
+<span class="pt-acts"><button type="button" data-a="edit" title="고치기" aria-label="고치기">${IC.edit}</button><button type="button" data-a="due" title="마감" aria-label="마감">${IC.cal}</button>${x.done ? '' : `<button type="button" data-a="pin" title="${x.pin ? '고정 풀기' : '맨 위에 고정'}" aria-label="고정">${IC.pin}</button>`}<button type="button" data-a="del" title="삭제(되돌리기 가능)" aria-label="삭제">${IC.x}</button></span></li>`;
     }
     function render() {
       if (editing || dragging) return;  // 고치는 중·끄는 중엔 다시 그리지 않는다(쓰던 글·위치 유지)
@@ -135,7 +148,7 @@
       const ord = [...open.filter(x => x.pin), ...open.filter(x => !x.pin)].filter(hit);
       $('.pt-n').textContent = open.length ? `남은 ${open.length}` : '';
       q.hidden = l.length < 12 && !f;
-      $('.pt-open').innerHTML = ord.map(row).join('') || `<li class="pt-empty">${f ? '찾는 할 일이 없어요' : '개인 할 일이 없어요. 위에 적어 보세요 🙂'}</li>`;
+      $('.pt-open').innerHTML = ord.map(row).join('') || `<li class="pt-empty">${f ? '찾는 할 일이 없어요' : `${noun}이 없어요. 위에 적어 보세요`}</li>`;
       const fb = $('.pt-fold'); fb.hidden = !done.length; fb.textContent = `완료 ${done.length}개 ${showDone ? '▴ 접기' : '▾ 보기'}`;
       const dl = $('.pt-dl'); dl.hidden = !showDone || !done.length;
       dl.innerHTML = showDone ? done.filter(hit).map(row).join('') + (done.length ? '<li><button type="button" class="pt-tb" data-clear="1" style="margin:10px 0">완료한 것 모두 지우기</button></li>' : '') : '';
@@ -218,7 +231,7 @@
     ul.addEventListener('contextmenu', e => { if (dr || lp) e.preventDefault(); });
 
     // 폰 '옆으로 밀기' 버튼용
-    const acts = el => { const id = el.dataset.id, x = live(io.get()).find(y => y.id === id); return [['✎<span>고치기</span>', '', () => edit(id)], ['📅<span>마감</span>', '', () => setDue(id)]].concat(x && !x.done ? [['📌<span>' + (x.pin ? '풀기' : '고정') + '</span>', 'p', () => pin(id)]] : []).concat([['🗑<span>삭제</span>', 'd', () => del([id])]]); };
+    const acts = el => { const id = el.dataset.id, x = live(io.get()).find(y => y.id === id); return [[IC.edit + '<span>고치기</span>', '', () => edit(id)], [IC.cal + '<span>마감</span>', '', () => setDue(id)]].concat(x && !x.done ? [[IC.pin + '<span>' + (x.pin ? '풀기' : '고정') + '</span>', 'p', () => pin(id)]] : []).concat([[IC.del + '<span>삭제</span>', 'd', () => del([id])]]); };
     render();
     return { render, acts };
   }
