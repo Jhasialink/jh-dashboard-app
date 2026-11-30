@@ -33,7 +33,13 @@
     return out.filter(x => !(x.del && (x.u || 0) < old));
   }
   const live = l => (l || []).filter(x => !x.del);
-  const openCount = l => live(l).filter(x => !x.done).length;
+  // 매일 할 일(daily)은 오늘 끝냈을 때만 끝난 것 — 다음 날 다시 꼭 오늘에 올라온다
+  const isDone = x => x.daily ? x.done === today() : !!x.done;
+  const openCount = l => live(l).filter(x => !isDone(x)).length;
+  // 업무 To Do 묶음(예전 업무판과 같은 규칙): 마감 지남 → 놓친 것 / 매일·고정·오늘·내일 마감 → 꼭 오늘 / 나머지 → 여유 있을 때
+  const tmrw = () => ymd(new Date(Date.now() + 864e5));
+  const GN = ['놓친 것', '꼭 오늘', '여유 있을 때'];
+  const grp = x => !x.daily && x.due && x.due < today() ? 0 : (x.daily || x.pin || x.due === today() || x.due === tmrw()) ? 1 : 2;
 
   const STYLE = `
 .pt{--pt-gold:var(--gold,#4255d6);--pt-red:var(--red,#b03a4d);--pt-mute:var(--mute,#66666f);--pt-line:var(--line,#e6e3dc);--pt-card:var(--card,#fff);--pt-ink:var(--ink,#1d1d24);--pt-soft:var(--soft,#f6f5f1)}
@@ -79,15 +85,23 @@
 .pt .pt-ptr{display:none}@media (hover:hover) and (pointer:fine){.pt .pt-ptr{display:inline}.pt .pt-tch{display:none}}
 @media (hover:none){.pt .pt-acts,.pt .pt-h{display:none}}
 @media (prefers-reduced-motion:reduce){.pt .pt-row{transition:none}.pt .pt-row.pt-in{animation:none}}
+.pt .pt-g{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:650;color:var(--pt-mute);padding:16px 2px 6px;border-bottom:1px solid var(--pt-line)}
+.pt .pt-g:first-child{padding-top:4px}.pt .pt-g.g0{color:var(--pt-red)}.pt .pt-g.g1{color:var(--pt-gold)}.pt .pt-g i{font-style:normal;font-weight:500;font-size:12px}
+.pt .pt-ge{color:var(--pt-mute);font-size:13px;padding:12px 4px;border-bottom:1px solid var(--pt-line)}
+.pt .pt-qc{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 6px;font-size:12px;color:var(--pt-mute)}
+.pt .pt-qc button{border:1px solid var(--pt-line);background:var(--pt-card);color:var(--pt-ink);border-radius:20px;padding:4px 12px;font-size:13px;min-height:36px}
+.pt .pt-qc button:hover{border-color:var(--pt-gold);color:var(--pt-gold)}
+.pt .pt-tag{font-size:12px;color:var(--pt-gold);white-space:nowrap}
 .pt :focus-visible{outline:2px solid var(--pt-gold);outline-offset:2px}`;
 
   // root에 목록을 그린다. io: {get():목록, set(목록), toast(글, 되돌리기fn)?, title, noun, draftKey, head(머리 오른쪽 HTML)}
   function mount(root, io) {
-    const title = io.title || '개인 To Do', noun = io.noun || '개인 할 일', DK = io.draftKey || 'pt_draft';
+    const title = io.title || '개인 To Do', noun = io.noun || '개인 할 일', DK = io.draftKey || 'pt_draft', G = !!io.groups;
     if (!document.getElementById('pt-css')) { const s = document.createElement('style'); s.id = 'pt-css'; s.textContent = STYLE; document.head.append(s); }
     root.classList.add('pt');
     root.innerHTML = `<h2>${title} <span class="pt-n"></span><span class="pt-sp"></span><button type="button" class="pt-tb pt-selbtn">여러 개 고르기</button>${io.head || ''}</h2>
 <form><input class="pt-in" maxlength="${MAX}" placeholder="${noun} 적기" autocomplete="off" enterkeyhint="done"><button class="pt-add" disabled>추가</button></form>
+${G ? '<div class="pt-qc">적고 바로<button type="button" data-q="0">꼭 오늘</button><button type="button" data-q="1">내일</button><button type="button" data-q="2">여유 있을 때</button></div>' : ''}
 <div class="pt-hint"><span class="pt-tch">엔터로 추가 · 여러 줄 붙여넣으면 줄마다 하나씩 · 꾹 눌러 끌면 순서 · 옆으로 밀면 고치기·고정·삭제</span><span class="pt-ptr">엔터로 추가 · 여러 줄 붙여넣으면 줄마다 하나씩 · ⠿를 끌면 순서 · 글을 누르면 고치기</span></div>
 <input class="pt-q" type="search" placeholder="찾기" hidden>
 <ul class="pt-open"></ul><button type="button" class="pt-fold" hidden></button><ul class="pt-dl" hidden></ul>
@@ -111,15 +125,15 @@
       commit(cur.map(x => pm.has(x.id) ? { ...pm.get(x.id), u: now } : x).concat(prev.filter(x => !cur.some(y => y.id === x.id)).map(x => ({ ...x, u: now })))); });
     const touch = (id, f) => { const l = list(), x = l.find(y => y.id === id); if (!x) { toast('그 사이 다른 기기에서 지워졌어요'); render(); return null; } f(x); x.u = Date.now(); commit(l); return x; };
 
-    function addTexts(texts) {
+    function addTexts(texts, due = '', where = '') {
       const now = Date.now(), l = list(), bad = texts.filter(t => t.length > MAX).length;
       texts = texts.map(t => t.replace(/\s+/g, ' ').trim()).filter(Boolean).map(t => t.slice(0, MAX));
       if (!texts.length) return;
-      const items = texts.map((text, k) => ({ id: nid(), text, done: null, due: '', pin: false, u: now + k }));
+      const items = texts.map((text, k) => ({ id: nid(), text, done: null, due, pin: false, u: now + k }));
       const at = l.findIndex(x => !x.del && !x.pin && !x.done);  // 고정한 것 바로 아래(맨 위)
       l.splice(at < 0 ? l.length : at, 0, ...items);
       commit(l); inp.value = ''; add.disabled = true; try { localStorage.removeItem(DK); } catch {}
-      toast(items.length > 1 ? `${items.length}개를 넣었어요` : '넣었어요' + (bad ? ` (${MAX}자 넘는 부분은 잘랐어요)` : ''));
+      toast((where ? where + '에 ' : '') + (items.length > 1 ? `${items.length}개를 넣었어요` : '넣었어요') + (bad ? ` (${MAX}자 넘는 부분은 잘랐어요)` : ''));
       root.querySelectorAll('.pt-open .pt-row').forEach(r => items.some(i => i.id === r.dataset.id) && r.classList.add('pt-in'));
     }
     root.querySelector('form').onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); if (!v) { hint.textContent = '할 일을 적어 주세요'; hint.classList.add('err'); return; } addTexts([v]); };
@@ -131,24 +145,27 @@
     function dueTag(x) {
       if (!x.due) return '';
       const n = Math.round((new Date(x.due + 'T00:00') - new Date(today() + 'T00:00')) / 864e5);
-      const [t, c] = x.done ? [x.due.slice(5).replace('-', '/'), ''] : n < 0 ? [`${-n}일 지남`, 'r'] : n === 0 ? ['오늘', 'a'] : n === 1 ? ['내일', 'a'] : [`D-${n}`, ''];
+      const [t, c] = isDone(x) ? [x.due.slice(5).replace('-', '/'), ''] : n < 0 ? [`${-n}일 지남`, 'r'] : n === 0 ? ['오늘', 'a'] : n === 1 ? ['내일', 'a'] : [`D-${n}`, ''];
       return `<span class="pt-d ${c}" title="마감 ${x.due}">${t}</span>`;
     }
     function row(x) {
-      return `<li class="pt-row${x.done ? ' pt-done' : ''}" data-id="${esc(x.id)}">${x.done ? '' : '<span class="pt-h" title="끌어서 순서 바꾸기">⠿</span>'}
+      const dn = isDone(x);
+      return `<li class="pt-row${dn ? ' pt-done' : ''}" data-id="${esc(x.id)}">${dn ? '' : '<span class="pt-h" title="끌어서 순서 바꾸기">⠿</span>'}
 <label class="pt-sel"><input type="checkbox" ${sel.has(x.id) ? 'checked' : ''} aria-label="고르기"></label>
-<label class="pt-ck"><input type="checkbox" ${x.done ? 'checked' : ''} aria-label="${x.done ? '완료 풀기' : '완료'}"></label>
-<div class="pt-t">${x.pin ? `<span class="pt-pi" title="고정">${IC.pin}</span>` : ''}${esc(x.text)}</div>${dueTag(x)}
-<span class="pt-acts"><button type="button" data-a="edit" title="고치기" aria-label="고치기">${IC.edit}</button><button type="button" data-a="due" title="마감" aria-label="마감">${IC.cal}</button>${x.done ? '' : `<button type="button" data-a="pin" title="${x.pin ? '고정 풀기' : '맨 위에 고정'}" aria-label="고정">${IC.pin}</button>`}<button type="button" data-a="del" title="삭제(되돌리기 가능)" aria-label="삭제">${IC.x}</button></span></li>`;
+<label class="pt-ck"><input type="checkbox" ${dn ? 'checked' : ''} aria-label="${dn ? '완료 풀기' : '완료'}"></label>
+<div class="pt-t">${x.pin ? `<span class="pt-pi" title="고정">${IC.pin}</span>` : ''}${esc(x.text)}</div>${x.daily ? '<span class="pt-tag">매일</span>' : ''}${dueTag(x)}
+<span class="pt-acts"><button type="button" data-a="edit" title="고치기" aria-label="고치기">${IC.edit}</button><button type="button" data-a="due" title="마감" aria-label="마감">${IC.cal}</button>${dn ? '' : `<button type="button" data-a="pin" title="${x.pin ? '고정 풀기' : '맨 위에 고정'}" aria-label="고정">${IC.pin}</button>`}<button type="button" data-a="del" title="삭제(되돌리기 가능)" aria-label="삭제">${IC.x}</button></span></li>`;
     }
     function render() {
       if (editing || dragging) return;  // 고치는 중·끄는 중엔 다시 그리지 않는다(쓰던 글·위치 유지)
       const l = live(io.get()), f = q.value.trim().toLowerCase(), hit = x => !f || x.text.toLowerCase().includes(f);
-      const open = l.filter(x => !x.done), done = l.filter(x => x.done).sort((a, b) => (b.done || '').localeCompare(a.done || ''));
+      const open = l.filter(x => !isDone(x)), done = l.filter(isDone).sort((a, b) => (b.done || '').localeCompare(a.done || ''));
       const ord = [...open.filter(x => x.pin), ...open.filter(x => !x.pin)].filter(hit);
       $('.pt-n').textContent = open.length ? `남은 ${open.length}` : '';
       q.hidden = l.length < 12 && !f;
-      $('.pt-open').innerHTML = ord.map(row).join('') || `<li class="pt-empty">${f ? '찾는 할 일이 없어요' : `${noun}이 없어요. 위에 적어 보세요`}</li>`;
+      const body = !ord.length ? '' : G && !f ? [0, 1, 2].map(g => { const r = ord.filter(x => grp(x) === g); if (!r.length && g === 0) return '';
+        return `<li class="pt-g g${g}" data-g="${g}">${GN[g]} <i>${r.length || ''}</i></li>` + (r.length ? r.map(row).join('') : '<li class="pt-ge">없어요</li>'); }).join('') : ord.map(row).join('');
+      $('.pt-open').innerHTML = body || `<li class="pt-empty">${f ? '찾는 할 일이 없어요' : `${noun}이 없어요. 위에 적어 보세요`}</li>`;
       const fb = $('.pt-fold'); fb.hidden = !done.length; fb.textContent = `완료 ${done.length}개 ${showDone ? '▴ 접기' : '▾ 보기'}`;
       const dl = $('.pt-dl'); dl.hidden = !showDone || !done.length;
       dl.innerHTML = showDone ? done.filter(hit).map(row).join('') + (done.length ? '<li><button type="button" class="pt-tb" data-clear="1" style="margin:10px 0">완료한 것 모두 지우기</button></li>' : '') : '';
@@ -185,6 +202,9 @@
       if (a === 'edit') return edit(id); if (a === 'due') return setDue(id); if (a === 'pin') return pin(id); if (a === 'del') return del([id]);
       if (e.target.closest('[data-clear]')) return del(live(io.get()).filter(x => x.done).map(x => x.id));
       if (e.target.closest('.pt-fold')) { showDone = !showDone; return render(); }
+      const qk = e.target.closest('[data-q]')?.dataset.q;
+      if (qk) { const v = inp.value.trim(); if (!v) { hint.textContent = '할 일을 먼저 적고 눌러 주세요'; hint.classList.add('err'); inp.focus(); return; }
+        return addTexts([v], qk === '0' ? today() : qk === '1' ? tmrw() : '', ['꼭 오늘', '내일', '여유 있을 때'][qk]); }
       if (e.target.closest('.pt-selbtn')) { root._sel = !root._sel; sel.clear(); return render(); }
       const b = e.target.closest('[data-b]')?.dataset.b;
       if (b) { const ids = [...sel]; if (b === 'x' || !ids.length) { if (b !== 'x') toast('먼저 고를 항목을 눌러 주세요'); else { root._sel = false; sel.clear(); render(); } return; }
@@ -219,6 +239,7 @@
       if (!dr) return; e.stopImmediatePropagation();
       const { r, id } = dr; dr = null; dragging = false; r.classList.remove('pt-drag'); r.style.transform = '';
       const l = list(), me = l.find(x => x.id === id); if (!me) return render();
+      if (G && !q.value.trim()) return dropGroup(l, me, r, e.clientY);
       const pinOf = x => !!l.find(z => z.id === x.dataset.id)?.pin, y = e.clientY;
       const rows = [...ul.querySelectorAll('.pt-row')].filter(x => x !== r && pinOf(x) === !!me.pin);  // 같은 묶음(고정/보통) 안에서만
       const after = rows.filter(x => { const b = x.getBoundingClientRect(); return b.top + b.height / 2 < y; }).pop();
@@ -227,13 +248,32 @@
       const prev = list(); l.splice(l.indexOf(me), 1); const k = l.indexOf(ref); l.splice(tgt ? k + 1 : k, 0, me); me.u = Date.now();
       commit(l); undoable('순서를 바꿨어요', prev);
     };
+    function dropGroup(l, me, r, y) {
+      const els = [...ul.querySelectorAll('.pt-row,.pt-g')].filter(x => x !== r);
+      const above = els.filter(x => { const b = x.getBoundingClientRect(); return b.top + b.height / 2 < y; }).pop() || els[0];
+      if (!above) return render();
+      const of = el => l.find(z => z.id === el.dataset.id);
+      let tg, ref = null, before = false;
+      if (above.classList.contains('pt-row')) { ref = of(above); tg = ref ? grp(ref) : grp(me); }
+      else { tg = +above.dataset.g; const nx = els[els.indexOf(above) + 1]; if (nx?.classList.contains('pt-row')) { ref = of(nx); before = true; } }
+      const from = grp(me), prev = list();
+      if (tg !== from) {
+        if (tg === 0) { toast('놓친 것으로는 옮길 수 없어요 — 마감을 고쳐 주세요'); return render(); }
+        if (tg === 2 && me.daily) { toast('매일 할 일은 꼭 오늘에 있어요'); return render(); }
+        if (tg === 1) me.due = today();
+        else { me.pin = false; if (me.due && me.due <= tmrw()) me.due = ''; }
+      }
+      if (ref && ref.id !== me.id) { l.splice(l.indexOf(me), 1); const k = l.indexOf(ref); l.splice(before ? k : k + 1, 0, me); }
+      me.u = Date.now(); commit(l);
+      undoable(tg === from ? '순서를 바꿨어요' : tg === 1 ? '꼭 오늘로 옮겼어요 — 마감을 오늘로 했어요' : '여유 있을 때로 옮겼어요', prev);
+    }
     ul.addEventListener('pointerup', end, { capture: true }); ul.addEventListener('pointercancel', end, { capture: true });
     ul.addEventListener('contextmenu', e => { if (dr || lp) e.preventDefault(); });
 
     // 폰 '옆으로 밀기' 버튼용
-    const acts = el => { const id = el.dataset.id, x = live(io.get()).find(y => y.id === id); return [[IC.edit + '<span>고치기</span>', '', () => edit(id)], [IC.cal + '<span>마감</span>', '', () => setDue(id)]].concat(x && !x.done ? [[IC.pin + '<span>' + (x.pin ? '풀기' : '고정') + '</span>', 'p', () => pin(id)]] : []).concat([[IC.del + '<span>삭제</span>', 'd', () => del([id])]]); };
+    const acts = el => { const id = el.dataset.id, x = live(io.get()).find(y => y.id === id); return [[IC.edit + '<span>고치기</span>', '', () => edit(id)], [IC.cal + '<span>마감</span>', '', () => setDue(id)]].concat(x && !isDone(x) ? [[IC.pin + '<span>' + (x.pin ? '풀기' : '고정') + '</span>', 'p', () => pin(id)]] : []).concat([[IC.del + '<span>삭제</span>', 'd', () => del([id])]]); };
     render();
     return { render, acts };
   }
-  window.PT = { mount, merge, openCount, live };
+  window.PT = { mount, merge, openCount, live, isDone };
 })();
