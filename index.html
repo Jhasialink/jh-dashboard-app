@@ -13,6 +13,7 @@ header{position:sticky;top:0;z-index:5;padding:calc(10px + env(safe-area-inset-t
 h1{margin:0;font-size:18px;font-weight:700;letter-spacing:-.02em}
 #conn{margin-left:auto;font-size:12px;color:var(--mute);display:flex;align-items:center;gap:5px;white-space:nowrap}#conn::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mute)}
 #conn.ok::before{background:var(--green);box-shadow:0 0 0 3px var(--greenbg)}#conn.bad::before{background:var(--red)}
+.gd{font-size:13px;font-weight:600;color:var(--gold);border:1px solid var(--gold);border-radius:20px;padding:0 12px;min-height:36px;display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap}.gd:hover{background:var(--soft)}
 .ib{border:0;background:none;color:var(--ink2);width:44px;height:44px;display:grid;place-items:center;border-radius:12px;margin-right:-10px}
 .stale{margin:0 16px 8px;background:var(--goldbg);color:var(--gold);border-radius:10px;padding:7px 12px;font-size:12.5px}
 main{padding:4px 12px}
@@ -39,7 +40,7 @@ nav button.on{color:var(--gold);font-weight:600}nav i{position:absolute;top:3px;
 .swa button{flex-direction:column;justify-content:center;align-items:center;gap:2px;width:56px;border:0;display:flex;background:var(--soft);color:var(--ink2);font:inherit;font-size:11px}
 .swa button.p{background:var(--goldbg);color:var(--gold)}.swa button.d{background:var(--red);color:#fff}
 </style>
-<header><h1>JH To Do</h1><span id="conn">연결 중</span><button class="ib" onclick="openSet()" aria-label="설정" title="설정"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
+<header><h1>JH To Do</h1><a class="gd" href="https://claude.ai/artifact/FThYKRf7U9EPxiW7N6RZRe" target="_blank" rel="noopener">안내 자료 모음</a><span id="conn">연결 중</span><button class="ib" onclick="openSet()" aria-label="설정" title="설정"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
 <div id="stale" class="stale" hidden></div>
 <main>
 <div class="gate" id="gate" hidden><form onsubmit="login(event)"><h3 style="margin:0 0 8px">JH To Do</h3><p class="muted">학습 리포트 앱 원장 계정으로 로그인</p>
