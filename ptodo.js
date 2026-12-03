@@ -43,7 +43,7 @@
 
   const STYLE = `
 .pt{--pt-gold:var(--gold,#4255d6);--pt-red:var(--red,#b03a4d);--pt-mute:var(--mute,#66666f);--pt-line:var(--line,#e6e3dc);--pt-card:var(--card,#fff);--pt-ink:var(--ink,#1d1d24);--pt-soft:var(--soft,#f6f5f1)}
-.pt h2{margin:0 0 10px;font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pt h2{margin:0 0 10px;font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .pt h2 .pt-n{font-size:12px;color:var(--pt-gold);background:color-mix(in srgb,var(--pt-gold) 12%,transparent);border-radius:20px;padding:1px 8px}
 .pt h2 .pt-sp{flex:1}.pt h2 .pt-n:empty{display:none}
 .pt button{font:inherit;cursor:pointer}
@@ -56,14 +56,14 @@
 .pt .pt-hint{font-size:12px;color:var(--pt-mute);margin:2px 2px 10px;min-height:16px}.pt .pt-hint.err{color:var(--pt-red)}
 .pt .pt-q{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:8px 12px;border:1px solid var(--pt-line);border-radius:10px;background:var(--pt-card);color:var(--pt-ink);margin:0 0 8px}
 .pt ul{list-style:none;margin:0;padding:0}
-.pt .pt-row{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--pt-line);background:var(--pt-card);position:relative;touch-action:pan-y;transition:transform .18s}
+.pt .pt-row{display:flex;align-items:center;gap:6px;padding:1px 0;border-bottom:1px solid var(--pt-line);background:var(--pt-card);position:relative;touch-action:pan-y;transition:transform .18s}
 .pt .pt-row.pt-in{animation:ptin .25s ease}@keyframes ptin{from{opacity:0;transform:translateY(-4px)}}
-.pt .pt-ck{flex:0 0 44px;height:44px;display:flex;align-items:center;justify-content:center}
-.pt .pt-ck input{width:22px;height:22px;margin:0;accent-color:var(--pt-gold);cursor:pointer}
-.pt .pt-t{flex:1;min-width:0;padding:10px 0;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere;cursor:text}
+.pt .pt-ck{flex:0 0 30px;height:38px;display:flex;align-items:center;justify-content:center}
+.pt .pt-ck input{width:17px;height:17px;margin:0;accent-color:var(--pt-gold);cursor:pointer}
+.pt .pt-t{flex:1;min-width:0;padding:8px 0;font-size:14px;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere;cursor:text}
 .pt .pt-t textarea{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;line-height:1.4;padding:8px 10px;border:1px solid var(--pt-gold);border-radius:8px;background:var(--pt-card);color:var(--pt-ink);resize:none;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere}
 .pt .pt-editing .pt-acts,.pt .pt-editing .pt-d,.pt .pt-editing .pt-h{display:none}
-.pt .pt-d{font-size:12px;color:var(--pt-mute);white-space:nowrap;padding:2px 8px;border-radius:20px;background:var(--pt-soft)}
+.pt .pt-d{font-size:11.5px;color:var(--pt-mute);white-space:nowrap;padding:1px 7px;border-radius:20px;background:var(--pt-soft)}
 .pt .pt-d.r{color:var(--pt-red);background:color-mix(in srgb,var(--pt-red) 10%,transparent)}.pt .pt-d.a{color:var(--pt-gold)}
 .pt .pt-acts{display:flex;gap:2px;position:absolute;right:0;top:50%;transform:translateY(-50%);background:var(--pt-card);box-shadow:-14px 0 12px var(--pt-card);border-radius:8px;opacity:0;pointer-events:none;transition:opacity .12s}
 .pt .pt-row:hover .pt-acts,.pt .pt-acts:focus-within{opacity:1;pointer-events:auto}
@@ -83,13 +83,15 @@
 .pt .pt-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--pt-ink);color:var(--pt-card);border-radius:12px;padding:10px 14px;font-size:14px;display:none;z-index:50;max-width:90vw}
 .pt .pt-toast button{margin-left:10px;border:0;background:none;color:inherit;font-weight:700;text-decoration:underline}
 .pt .pt-ptr{display:none}@media (hover:hover) and (pointer:fine){.pt .pt-ptr{display:inline}.pt .pt-tch{display:none}}
-@media (hover:none){.pt .pt-acts,.pt .pt-h{display:none}}
+@media (hover:none){.pt .pt-acts,.pt .pt-h{display:none}.pt .pt-t{font-size:14.5px}.pt .pt-ck{flex-basis:34px;height:42px}.pt .pt-ck input{width:20px;height:20px}.pt .pt-qc button{min-height:34px}}
+@media (hover:hover) and (pointer:fine){.pt form input{font-size:14px;padding:9px 12px}.pt form button{min-height:38px}.pt .pt-open .pt-row:not(.pt-editing) .pt-tx{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
+.pt .pt-gk{color:var(--pt-mute);border-top:1px solid var(--pt-line);margin-top:10px}
 @media (prefers-reduced-motion:reduce){.pt .pt-row{transition:none}.pt .pt-row.pt-in{animation:none}}
-.pt .pt-g{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:650;color:var(--pt-mute);padding:16px 2px 6px;border-bottom:1px solid var(--pt-line)}
+.pt .pt-g{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:650;color:var(--pt-mute);padding:12px 2px 4px;border-bottom:1px solid var(--pt-line)}
 .pt .pt-g:first-child{padding-top:4px}.pt .pt-g.g0{color:var(--pt-red)}.pt .pt-g.g1{color:var(--pt-gold)}.pt .pt-g i{font-style:normal;font-weight:500;font-size:12px}
-.pt .pt-ge{color:var(--pt-mute);font-size:13px;padding:12px 4px;border-bottom:1px solid var(--pt-line)}
+.pt .pt-ge{color:var(--pt-mute);font-size:12.5px;padding:8px 4px;border-bottom:1px solid var(--pt-line)}
 .pt .pt-qc{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 6px;font-size:12px;color:var(--pt-mute)}
-.pt .pt-qc button{border:1px solid var(--pt-line);background:var(--pt-card);color:var(--pt-ink);border-radius:20px;padding:4px 12px;font-size:13px;min-height:36px}
+.pt .pt-qc button{border:1px solid var(--pt-line);background:var(--pt-card);color:var(--pt-ink);border-radius:20px;padding:3px 11px;font-size:12.5px;min-height:30px}
 .pt .pt-qc button:hover{border-color:var(--pt-gold);color:var(--pt-gold)}
 .pt .pt-tag{font-size:12px;color:var(--pt-gold);white-space:nowrap}
 .pt :focus-visible{outline:2px solid var(--pt-gold);outline-offset:2px}`;
@@ -102,9 +104,9 @@
     root.innerHTML = `<h2>${title} <span class="pt-n"></span><span class="pt-sp"></span><button type="button" class="pt-tb pt-selbtn">여러 개 고르기</button>${io.head || ''}</h2>
 <form><input class="pt-in" maxlength="${MAX}" placeholder="${noun} 적기" autocomplete="off" enterkeyhint="done"><button class="pt-add" disabled>추가</button></form>
 ${G ? '<div class="pt-qc">적고 바로<button type="button" data-q="0">꼭 오늘</button><button type="button" data-q="1">내일</button><button type="button" data-q="2">여유 있을 때</button></div>' : ''}
-<div class="pt-hint"><span class="pt-tch">엔터로 추가 · 여러 줄 붙여넣으면 줄마다 하나씩 · 꾹 눌러 끌면 순서 · 옆으로 밀면 고치기·고정·삭제</span><span class="pt-ptr">엔터로 추가 · 여러 줄 붙여넣으면 줄마다 하나씩 · ⠿를 끌면 순서 · 글을 누르면 고치기</span></div>
+<div class="pt-hint">${G ? '<span class="pt-ptr">글 끝에 @내일 · @12/5 를 붙이면 마감 · </span>' : ''}<span class="pt-tch">엔터로 추가 · 여러 줄 붙여넣으면 줄마다 하나씩 · 꾹 눌러 끌면 순서 · 옆으로 밀면 고치기·고정·삭제</span><span class="pt-ptr">엔터로 추가 · 여러 줄 붙여넣으면 줄마다 하나씩 · ⠿를 끌면 순서 · 글을 누르면 고치기</span></div>
 <input class="pt-q" type="search" placeholder="찾기" hidden>
-<ul class="pt-open"></ul><button type="button" class="pt-fold" hidden></button><ul class="pt-dl" hidden></ul>
+<ul class="pt-open"></ul><ul class="pt-tk"></ul><button type="button" class="pt-fold" hidden></button><ul class="pt-dl" hidden></ul>
 <div class="pt-bar"><b></b><button type="button" class="pt-tb" data-b="done">완료</button><button type="button" class="pt-tb" data-b="pin">${IC.pin}고정</button><button type="button" class="pt-tb" data-b="del">${IC.del}삭제</button><button type="button" class="pt-tb" data-b="x">취소</button></div>
 <input type="date" class="pt-date" style="position:fixed;opacity:0;pointer-events:none;width:1px;height:1px;left:0;top:0" tabindex="-1"><div class="pt-toast"></div>`;
     const $ = s => root.querySelector(s), inp = $('.pt-in'), add = $('.pt-add'), hint = $('.pt-hint'), q = $('.pt-q');
@@ -129,7 +131,11 @@ ${G ? '<div class="pt-qc">적고 바로<button type="button" data-q="0">꼭 오�
       const now = Date.now(), l = list(), bad = texts.filter(t => t.length > MAX).length;
       texts = texts.map(t => t.replace(/\s+/g, ' ').trim()).filter(Boolean).map(t => t.slice(0, MAX));
       if (!texts.length) return;
-      const items = texts.map((text, k) => ({ id: nid(), text, done: null, due, pin: false, u: now + k }));
+      const at_ = t => { const m = t.match(/@(오늘|내일|모레|(\d{1,2})\/(\d{1,2}))/); if (!m) return [t, due];
+        const d = new Date(); if (m[1] === '내일') d.setDate(d.getDate() + 1); if (m[1] === '모레') d.setDate(d.getDate() + 2);
+        if (m[2]) { d.setMonth(+m[2] - 1, +m[3]); if (ymd(d) < today()) d.setFullYear(d.getFullYear() + 1); }
+        return [t.replace(m[0], '').replace(/\s+/g, ' ').trim() || t, ymd(d)]; };
+      const items = texts.map((text, k) => { const [t, dd] = at_(text); return { id: nid(), text: t, done: null, due: dd, pin: false, u: now + k }; });
       const at = l.findIndex(x => !x.del && !x.pin && !x.done);  // 고정한 것 바로 아래(맨 위)
       l.splice(at < 0 ? l.length : at, 0, ...items);
       commit(l); inp.value = ''; add.disabled = true; try { localStorage.removeItem(DK); } catch {}
@@ -153,7 +159,7 @@ ${G ? '<div class="pt-qc">적고 바로<button type="button" data-q="0">꼭 오�
       return `<li class="pt-row${dn ? ' pt-done' : ''}" data-id="${esc(x.id)}">${dn ? '' : '<span class="pt-h" title="끌어서 순서 바꾸기">⠿</span>'}
 <label class="pt-sel"><input type="checkbox" ${sel.has(x.id) ? 'checked' : ''} aria-label="고르기"></label>
 <label class="pt-ck"><input type="checkbox" ${dn ? 'checked' : ''} aria-label="${dn ? '완료 풀기' : '완료'}"></label>
-<div class="pt-t">${x.pin ? `<span class="pt-pi" title="고정">${IC.pin}</span>` : ''}${esc(x.text)}</div>${x.daily ? '<span class="pt-tag">매일</span>' : ''}${dueTag(x)}
+<div class="pt-t">${x.pin ? `<span class="pt-pi" title="고정">${IC.pin}</span>` : ''}<span class="pt-tx">${esc(x.text)}</span></div>${x.daily ? '<span class="pt-tag">매일</span>' : ''}${dueTag(x)}
 <span class="pt-acts"><button type="button" data-a="edit" title="고치기" aria-label="고치기">${IC.edit}</button><button type="button" data-a="due" title="마감" aria-label="마감">${IC.cal}</button>${dn ? '' : `<button type="button" data-a="pin" title="${x.pin ? '고정 풀기' : '맨 위에 고정'}" aria-label="고정">${IC.pin}</button>`}<button type="button" data-a="del" title="삭제(되돌리기 가능)" aria-label="삭제">${IC.x}</button></span></li>`;
     }
     function render() {
@@ -166,9 +172,12 @@ ${G ? '<div class="pt-qc">적고 바로<button type="button" data-q="0">꼭 오�
       const body = !ord.length ? '' : G && !f ? [0, 1, 2].map(g => { const r = ord.filter(x => grp(x) === g); if (!r.length && g === 0) return '';
         return `<li class="pt-g g${g}" data-g="${g}">${GN[g]} <i>${r.length || ''}</i></li>` + (r.length ? r.map(row).join('') : '<li class="pt-ge">없어요</li>'); }).join('') : ord.map(row).join('');
       $('.pt-open').innerHTML = body || `<li class="pt-empty">${f ? '찾는 할 일이 없어요' : `${noun}이 없어요. 위에 적어 보세요`}</li>`;
-      const fb = $('.pt-fold'); fb.hidden = !done.length; fb.textContent = `완료 ${done.length}개 ${showDone ? '▴ 접기' : '▾ 보기'}`;
-      const dl = $('.pt-dl'); dl.hidden = !showDone || !done.length;
-      dl.innerHTML = showDone ? done.filter(hit).map(row).join('') + (done.length ? '<li><button type="button" class="pt-tb" data-clear="1" style="margin:10px 0">완료한 것 모두 지우기</button></li>' : '') : '';
+      const tk = G && !f ? done.filter(x => x.done === today()) : [];
+      $('.pt-tk').innerHTML = tk.length ? `<li class="pt-g pt-gk">오늘 체크한 것 <i>${tk.length}</i></li>` + tk.map(row).join('') : '';
+      const old = done.filter(x => !tk.includes(x));
+      const fb = $('.pt-fold'); fb.hidden = !old.length; fb.textContent = `${tk.length ? '전에 ' : ''}완료한 것 ${old.length}개 ${showDone ? '▴ 접기' : '▾ 보기'}`;
+      const dl = $('.pt-dl'); dl.hidden = !showDone || !old.length;
+      dl.innerHTML = showDone ? old.filter(hit).map(row).join('') + (old.length ? '<li><button type="button" class="pt-tb" data-clear="1" style="margin:10px 0">완료한 것 모두 지우기</button></li>' : '') : '';
       for (const id of [...sel]) if (!l.some(x => x.id === id)) sel.delete(id);
       $('.pt-bar b').textContent = `${sel.size}개 고름`;
       root.classList.toggle('selmode', root._sel === true);
@@ -225,7 +234,7 @@ ${G ? '<div class="pt-qc">적고 바로<button type="button" data-q="0">꼭 오�
     let lp = null, dr = null;
     const ul = $('.pt-open');
     ul.addEventListener('pointerdown', e => {
-      const r = e.target.closest('.pt-row'); if (!r || root._sel || editing || e.target.closest('input,button:not(.pt-h),label')) return;
+      const r = e.target.closest('.pt-row'); if (!r || r.classList.contains('pt-done') || root._sel || editing || e.target.closest('input,button:not(.pt-h),label')) return;
       const start = () => { dragging = true; r.classList.add('pt-drag'); dr = { r, y0: e.clientY, id: r.dataset.id, pid: e.pointerId }; try { r.setPointerCapture(e.pointerId); } catch {} navigator.vibrate?.(15); };
       if (e.target.closest('.pt-h')) { e.preventDefault(); start(); } else if (e.pointerType !== 'mouse') { const x0 = e.clientX, y0 = e.clientY; lp = { t: setTimeout(start, 380), x0, y0 }; }
     });
